@@ -85,7 +85,8 @@ public class ImporteurLegacyArticles implements CommandLineRunner {
                 || (articleRepository.countByGalerieBruteIsNullAndSourceLegacyIdStartingWith(prefixe) > 0
                 && lignes.stream().anyMatch(l -> l.galerie() != null && !l.galerie().isEmpty()));
         if (!auteurManquant && articleRepository.countBySourceLegacyIdStartingWith(prefixe) >= lignes.size()) {
-            log.info("Import legacy des {} deja effectue, etape ignoree.", libelle);
+            if (video) log.info("Import legacy des {} deja effectue, etape ignoree.", libelle);
+            else mettreAJourImages(lignes, libelle);
             return;
         }
 
@@ -131,5 +132,33 @@ public class ImporteurLegacyArticles implements CommandLineRunner {
         }
         log.info("Import legacy des {} termine : {} crees, {} mis a jour, {} en erreur (sur {} lignes).",
                 libelle, crees, misAJour, erreurs, lignes.size());
+    }
+
+    /**
+     * Import deja fait : on ne touche ni aux textes ni aux compteurs de vues (qui vivent maintenant
+     * dans l'application), mais on reporte les corrections d'adresses d'images du fichier legacy
+     * (image principale, image de secours, galerie). Seuls les articles qui changent sont enregistres.
+     */
+    private void mettreAJourImages(List<LigneImport> lignes, String libelle) {
+        Map<String, Article> parSource = new HashMap<>();
+        for (Article a : articleRepository.findAll()) {
+            if (a.getSourceLegacyId() != null) parSource.put(a.getSourceLegacyId(), a);
+        }
+        int corriges = 0;
+        for (LigneImport l : lignes) {
+            Article a = parSource.get(l.sourceLegacyId());
+            if (a == null) continue;
+            String galerie = (l.galerie() == null || l.galerie().isEmpty()) ? null : String.join("\n", l.galerie());
+            boolean change = !java.util.Objects.equals(a.getImageUrl(), l.imageUrl())
+                    || !java.util.Objects.equals(a.getImageSecours(), l.imageSecours())
+                    || !java.util.Objects.equals(a.getGalerieBrute(), galerie);
+            if (!change) continue;
+            a.setImageUrl(l.imageUrl());
+            a.setImageSecours(l.imageSecours());
+            a.setGalerie(l.galerie());
+            articleRepository.save(a);
+            corriges++;
+        }
+        log.info("Import legacy des {} deja effectue : {} article(s) avec des images corrigees.", libelle, corriges);
     }
 }

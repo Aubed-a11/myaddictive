@@ -1,0 +1,35 @@
+Correspondance images / médias de My Addictive
+================================================
+
+Source : la base de données du site (pedj_myaddictive, tables mya_*) et les fichiers
+du thème sur l'hébergement Infomaniak (wp-content/themes/mya/assets/images/).
+Lecture seule : rien n'a été modifié sur le serveur.
+
+1. correspondance-images-medias.csv  (s'ouvre dans Excel, séparateur « ; »)
+   Une ligne par image, avec le média auquel elle appartient :
+   - service_cible : le microservice du projet qui accueille ce média
+       media-service   -> Article, À la une (slide), Offre de promotion
+       musique-service -> Artiste, Album, Titre
+       live-service    -> Animateur, Événement (agenda)
+       votes-service   -> Sondage (candidat)
+   - type_media, id_ancien (numéro dans l'ancienne base), titre, artiste, categorie, date
+   - role : image principale, miniature, bannière (rectangle), pochette, photo de profil...
+   - fichier, chemin_serveur, url_publique (adresse pour télécharger l'image)
+   - statut : trouvée / trouvée (image par défaut probable) / absente du serveur / pas d'image en base
+   - audio : pour les titres, l'adresse du fichier mp3 correspondant
+
+2. import-medias.json
+   Les mêmes données regroupées par service puis par type de média, prêtes pour un
+   script d'import (seeder) : chaque média a son titre, ses infos et la liste de ses
+   images (rôle + URL). Seules les images trouvées sur le serveur y figurent.
+
+3. images-non-reliees.csv
+   Les fichiers présents sur le serveur qui ne sont rattachés à aucun média dans la base
+   (anciennes versions, doublons, essais). À trier ou à ignorer.
+
+Remarques
+- « image par défaut probable » : beaucoup d'artistes et quelques titres utilisent la même
+  image générique (même taille de fichier). Ils n'ont pas de vraie photo.
+- Les images des titres et des albums sont rangées dans artistes/tracks/<numéro>/ et
+  artistes/albums/<numéro>/, avec le mp3 du titre dans le même dossier.
+- Les mots de passe et téléphones des comptes artistes n'ont pas été exportés.
